@@ -8,6 +8,8 @@ public class OrderRepository
 {
     private readonly JsonFileStore _jsonFileStore;
 
+    private readonly SemaphoreSlim _saveSemaphore = new SemaphoreSlim(1, 1);
+
     public OrderRepository(JsonFileStore jsonFileStore)
     {
         _jsonFileStore = jsonFileStore;
@@ -15,7 +17,11 @@ public class OrderRepository
 
     private async Task<List<Order>> GetOrdersAsync(CancellationToken ct = default)
     {
-        return (await _jsonFileStore.ReadAsync<Order>(DataFiles.OrdersFile, ct)).ToList();
+        var orders = (await _jsonFileStore.ReadAsync<Order>(DataFiles.OrdersFile, ct)).ToList();
+
+        
+        Log.Info($"Order query completed {orders.Count}...");
+        return orders;
     }
 
     public async Task<List<Order>> GetAllAsync(CancellationToken ct = default)
@@ -44,21 +50,31 @@ public class OrderRepository
         Log.Info("Begining transaction...");
         await Task.Delay(100, ct);
 
-        List<Order> orders = await GetOrdersAsync(ct);
-
-        int index = orders.FindIndex(existingOrder => existingOrder.Id == order.Id);
-
-        if(index < 0)
-            orders.Add(order);
-        else
+        await _saveSemaphore.WaitAsync(ct);
+        try
         {
-            orders[index] = order;
+            List<Order> orders = await GetOrdersAsync(ct);
+
+            int index = orders.FindIndex(existingOrder => existingOrder.Id == order.Id);
+
+            if(index < 0)
+                orders.Add(order);
+            else
+            {
+                orders[index] = order;
+            }
+
+            Log.Info("Insering/Updating order...");
+            await Task.Delay(400, ct);
+
+            await _jsonFileStore.WriteAsync<Order>(DataFiles.OrdersFile, orders, ct);
+        }
+        finally
+        {
+            _saveSemaphore.Release();
         }
 
-        Log.Info("Insering/Updating order...");
-        await Task.Delay(400, ct);
 
-        await _jsonFileStore.WriteAsync<Order>(DataFiles.OrdersFile, orders, ct);
 
         Log.Info("Committing transaction...");
         await Task.Delay(200, ct);

@@ -32,7 +32,7 @@ public class DataSeeder
         new Coupon { Code = "SAVE10", DiscountPercent = 10, ExpiryDate = DateTime.Today.AddDays(180)},
         new Coupon { Code = "WELCOME15", DiscountPercent = 15, ExpiryDate = DateTime.Today.AddDays(90)},
         new Coupon { Code = "FLASH20", DiscountPercent = 20, ExpiryDate = DateTime.Today.AddDays(7)},
-        new Coupon { Code = "OLD20", DiscountPercent = 20, ExpiryDate = DateTime.Today.AddDays(30)}
+        new Coupon { Code = "OLD20", DiscountPercent = 20, ExpiryDate = DateTime.Today.AddDays(-30)}
     ];
 
     private IEnumerable<Order> _incomingOrders = [
@@ -145,16 +145,6 @@ public class DataSeeder
                 new() {ProductId = 4, Quantity = 1, UnitPrice = 0}
             ], 
             CouponCode = null, SubTotal = 0, Discount = 0, ShippingCost = 0, TotalAmount = 0,
-            Status = OrderStatus.Pending, CreatedAt = DateTime.Now
-        },
-        new() 
-        {
-            Id = 12, CustomerId = 2, 
-            OrderItems = 
-            [ 
-                new() {ProductId = 2, Quantity = 1, UnitPrice = 0}
-            ], 
-            CouponCode = "OLD20", SubTotal = 0, Discount = 0, ShippingCost = 0, TotalAmount = 0,
             Status = OrderStatus.Pending, CreatedAt = DateTime.Now
         },
         new() 

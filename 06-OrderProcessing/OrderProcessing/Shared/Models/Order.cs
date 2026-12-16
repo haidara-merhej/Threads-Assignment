@@ -15,4 +15,18 @@ public class Order
     public string? FailureReason { get; set; }
     public string? TransactionId { get; set; }
 
+    public Order Clone()
+    {
+        var copy =  (Order)MemberwiseClone();
+
+        copy.OrderItems = OrderItems.Select(item => new OrderItem
+        {
+           ProductId = item.ProductId,
+           Quantity = item.Quantity,
+           UnitPrice = item.UnitPrice 
+        }).ToList();
+
+        return copy;
+    }
+
 }

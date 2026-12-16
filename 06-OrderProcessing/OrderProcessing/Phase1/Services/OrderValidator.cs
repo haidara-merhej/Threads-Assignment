@@ -73,24 +73,27 @@ public class OrderValidator
         }
     
         // Check Coupon (if not null) exists
-        Coupon? coupon = await _couponRepository.GetByCodeAsync(order.CouponCode!, ct);
-
-        if(coupon is null)
+        if(order.CouponCode is not null)
         {
-            order.FailureReason = $"Coupon '{order.CouponCode}' does not exist";
-            order.Status = OrderStatus.Rejected;
-            await _orderRepository.SaveAsync(order, ct);
-            return;
-        }
+            Coupon? coupon = await _couponRepository.GetByCodeAsync(order.CouponCode!, ct);
 
-        // Check Coupon ExpiryDate ≥ DateTime.Today
+            // Check coupon exists
+            if(coupon is null)
+            {
+                order.FailureReason = $"Coupon '{order.CouponCode}' does not exist";
+                order.Status = OrderStatus.Rejected;
+                await _orderRepository.SaveAsync(order, ct);
+                return;
+            }
 
-        if(coupon.ExpiryDate < DateTime.Today)
-        {
-            order.FailureReason = $"Coupon '{coupon.Code}' has expired";
-            order.Status = OrderStatus.Rejected;
-            await _orderRepository.SaveAsync(order, ct);
-            return;
+            // Check coupon expiry
+            if(coupon.ExpiryDate < DateTime.Today)
+            {
+                order.FailureReason = $"Coupon '{coupon.Code}' has expired";
+                order.Status = OrderStatus.Rejected;
+                await _orderRepository.SaveAsync(order, ct);
+                return;
+            }
         }
 
         order.Status = OrderStatus.Validated;
