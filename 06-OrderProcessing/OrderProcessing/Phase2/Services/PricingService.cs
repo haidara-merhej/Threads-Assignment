@@ -20,7 +20,25 @@ public class PricingService
         _couponRepository = couponRepository;
         _failShippingForOrderIds = failShippingForOrderIds.ToHashSet();
     }
+    
+    public async Task<decimal> CalculateTotalAsync(Order order, CancellationToken ct = default)
+    {
+        order.SubTotal = await CalculateSubTotalAsync(order, ct);
 
+        Task<decimal> discountTask = GetDiscountAsync(order, ct);
+
+        Task<decimal> shippingCostTask = CalculateShippingCostAsync(order, ct);
+
+        await Task.WhenAll(discountTask, shippingCostTask);
+
+        order.Discount = await discountTask;
+        order.ShippingCost = await shippingCostTask;
+
+        order.TotalAmount = Math.Round(order.SubTotal - order.Discount + order.ShippingCost, 2, MidpointRounding.AwayFromZero);
+
+        return order.TotalAmount;
+    }
+    
     public async Task<decimal> CalculateSubTotalAsync(Order order, CancellationToken ct = default)
     {
         //Σ (UnitPrice × Quantity)
@@ -44,7 +62,7 @@ public class PricingService
         // Discount: SubTotal × Discount % / 100
         decimal discountPercentage = await CalculateDiscountPercentageAsync(order, ct);
 
-        decimal discount = order.SubTotal *  discountPercentage / 100;
+        decimal discount = order.SubTotal *  discountPercentage / 100m;
 
         return Math.Round(discount, 2, MidpointRounding.AwayFromZero);
     }
@@ -88,12 +106,16 @@ public class PricingService
         Coupon? coupon = null;
 
         if(!string.IsNullOrEmpty(order.CouponCode))
+        {
             coupon = await _couponRepository.GetByCodeAsync(order.CouponCode, ct);
 
-        if(coupon is not null)
-        {
-            couponPercentage = coupon.DiscountPercent;
+            if(coupon is null || (coupon.ExpiryDate < DateTime.Today))
+            {
+                throw new InvalidCouponException($"Coupon for Order #{order.Id} is invalid or expired.");
+            }
         }
+
+        couponPercentage = coupon?.DiscountPercent ?? 0;
 
         return Math.Min(loyaltyPercentage + couponPercentage, 30);
     }
@@ -108,4 +130,5 @@ public class PricingService
             _ => 0
         };
     }
+
 }

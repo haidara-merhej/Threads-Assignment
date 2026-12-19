@@ -1,3 +1,4 @@
+using OrderProcessing.Shared.Exceptions;
 using OrderProcessing.Shared.Logging;
 using OrderProcessing.Shared.Models;
 using OrderProcessing.Shared.Storage;
@@ -7,12 +8,13 @@ namespace OrderProcessing.Phase1.Repositories;
 public class OrderRepository
 {
     private readonly JsonFileStore _jsonFileStore;
-
+    private readonly HashSet<int> _failSaveForOrderIds;
     private readonly SemaphoreSlim _saveSemaphore = new SemaphoreSlim(1, 1);
 
-    public OrderRepository(JsonFileStore jsonFileStore)
+    public OrderRepository(JsonFileStore jsonFileStore, IEnumerable<int> failSaveForOrderIds)
     {
         _jsonFileStore = jsonFileStore;
+        _failSaveForOrderIds = failSaveForOrderIds.ToHashSet() ?? [];
     }
 
     private async Task<List<Order>> GetOrdersAsync(CancellationToken ct = default)
@@ -66,6 +68,11 @@ public class OrderRepository
 
             Log.Info("Insering/Updating order...");
             await Task.Delay(400, ct);
+
+            if(_failSaveForOrderIds.Contains(order.Id) && order.Status == OrderStatus.Completed)
+            {
+                throw new DatabaseWriteException("Connection lost during commit");
+            }
 
             await _jsonFileStore.WriteAsync<Order>(DataFiles.OrdersFile, orders, ct);
         }

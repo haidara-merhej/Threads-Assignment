@@ -174,3 +174,183 @@ Both operations could read the same stock value before either saved its update. 
 This caused a **Lost Update** race condition.
 
 The problem was prevented by using a shared `SemaphoreSlim` to protect the complete read-check-modify-write operation, ensuring that only one reservation or release operation could modify stock at a time.
+
+
+## Phase 3 — Full Checkout Workflow
+
+### Task 9.4 — Final processing results
+
+The Phase 3 workflow processes all 20 orders concurrently. The final
+JSON files are expected to contain:
+
+| File               | Final content                                                                                                  |
+|--------------------|----------------------------------------------------------------------------------------------------------------|
+| `orders.json`      | 20 records: 11 Completed, 6 Rejected, 2 PaymentFailed, and 1 Failed.                                           |
+| `payments.json`    | 13 records: 11 Captured, 1 Declined (Order \#8), and 1 Refunded (Order \#13). Order \#5 has no payment record. |
+| `emails.json`      | 10 records: every Completed order except Order \#17. Order \#3 succeeds on its third attempt (`Attempts = 3`). |
+| `email_retry.json` | 1 record for Order \#17, with `Attempts = 4` and `LastError` set.                                              |
+| `products.json`    | Stock is reduced only by Completed orders. Mechanical Keyboard stock is 0.                                     |
+
+The six Rejected orders are \#4, \#9, \#12, \#15, \#18, and either \#10
+or \#11. Both outcomes for the last two competing orders are valid.
+
+Email failure does not change an order’s Completed status. In
+particular, Order \#17 remains Completed even though its email is queued
+for retry.
+
+---
+
+### Task 9.6 — Sync vs. async comparison
+
+The comparison uses orders \#1–#10 with failures disabled. Both versions
+produce the same result: 8 Completed and 2 Rejected (Orders \#4 and
+\#9). The data is reset before each run.
+
+#### Measured results
+
+| Measurement                          |                 Sync |                                                  Async |
+|--------------------------------------|---------------------:|-------------------------------------------------------:|
+| Execution time                       |             8,505 ms |                                              15,768 ms |
+| Threads used by the order executions | 10 dedicated threads | 10 tasks; tasks do not each require a dedicated thread |
+| `ThreadPool.ThreadCount`             |                    3 |                                                      5 |
+| Completed                            |                    8 |                                                      8 |
+| Not completed                        |                    2 |                                                      2 |
+
+The sync version creates one `Thread` per order, starts all ten threads,
+and joins them. The async version starts ten `ProcessOrderAsync` tasks
+and awaits them.
+
+`ThreadPool.ThreadCount` is the number of threads currently in the
+ThreadPool at the time it is read; it is not the number of tasks. The
+async run did not separately count distinct thread IDs used by the ten
+tasks.
+
+#### Questions
+
+**1. Does async make one order’s workflow faster?**
+
+No. Async does not make the individual database, file, or
+external-service operation finish faster. The operation still takes the
+time required by the simulated I/O. Async mainly improves how the
+application uses threads while those operations are waiting.
+
+**2. Why does async scale better for many orders?**
+
+During an asynchronous I/O wait, the thread is not blocked for the whole
+waiting period and can return to the ThreadPool to serve other work.
+This allows the application to have many operations in progress without
+requiring one dedicated blocked thread for every order.
+
+**3. What happens to the sync version with 1,000 orders?**
+
+Creating a dedicated thread for every order would require a very large
+number of threads. This increases memory and operating-system resource
+usage and causes more context switching. The application may become slow
+or run into thread/resource limits. A synchronous design that blocks
+threads while waiting does not scale well to this workload.
+
+**4. Why is async essential for applications that call databases, files, and APIs?**
+
+These operations spend much of their time waiting for I/O rather than
+using the CPU. Async allows the application to release the waiting
+thread instead of blocking it, so that thread can handle other work.
+This improves scalability and responsiveness when many I/O operations
+are in progress.
+
+---
+
+### Task 9.7 — Fire-and-forget investigation
+
+#### Problem
+
+The broken method awaits `SaveAsync`, but it does not await
+`SendConfirmationAsync`. Therefore, it can print
+`Order processing finished` and return while the email operation is
+still running.
+
+If the console application exits before the email operation completes,
+the process may terminate before the email is saved. The unawaited
+operation is not guaranteed to finish.
+
+#### Observed output before and after the fix
+
+Before adding `await`, the log added after the successful email save
+appeared after the method-finished message:
+
+``` text
+Order processing finished
+Email sent
+```
+
+This showed that the method returned before the email operation
+completed.
+
+After adding `await`, the order was reversed:
+
+``` text
+Email sent
+Order processing finished
+```
+
+This showed that the method waited for the email operation before
+printing that processing had finished.
+
+#### What happens if the email operation throws an exception?
+
+Without `await`, an exception from `SendConfirmationAsync` faults the
+Task returned by that method. Because the caller neither awaits nor
+observes that Task, the exception is not propagated through the outer
+method in the normal awaited way, and the caller cannot handle it with a
+`try/catch` around the outer method call.
+
+With `await`, the exception is propagated through the Task returned by
+the outer method. The caller can await that method and handle the
+exception with `try/catch`.
+
+#### Fixed implementation
+
+``` csharp
+public async Task ProcessOrderAsync(Order order, Customer customer)
+{
+    await _orderRepository.SaveAsync(order);
+    await _emailService.SendConfirmationAsync(order, customer);
+
+    Console.WriteLine("Order processing finished");
+}
+```
+
+#### When is `await` necessary?
+
+Use `await` when the next step depends on the operation’s result, when
+the operation must complete before the current workflow can finish, or
+when the caller must observe and handle its exceptions. In this example,
+the method must not report that order processing has finished before the
+email operation completes.
+
+#### When is fire-and-forget acceptable?
+
+Fire-and-forget is appropriate only when the operation is intentionally
+independent of the current workflow and the application does not need to
+wait for its result before continuing. The application must still have a
+reliable way to handle failures and manage the operation’s lifetime. For
+important background work, a managed background service or queue is
+safer than starting an untracked Task. A console application must not
+exit while required background work is still running.
+
+#### Why is `async void` dangerous?
+
+An `async void` method does not return a Task. Its caller cannot await
+it, track its completion, or observe its exceptions through the returned
+Task. This makes its execution harder to coordinate and its failures
+harder to handle. For ordinary asynchronous methods, `async Task` should
+be used instead.
+
+#### Why is `async void` acceptable for event handlers?
+
+Event handlers commonly have a `void` return type because that is the
+signature expected by the event delegate. The event publisher invokes
+the handler and does not provide a Task to await. Using `async void`
+allows the handler to use `await` while keeping the required
+event-handler signature. It remains important to handle exceptions
+inside the event handler because the publisher cannot await or catch
+them through a returned Task.

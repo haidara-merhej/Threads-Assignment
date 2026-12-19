@@ -4,6 +4,26 @@ using OrderProcessing.Phase1.Repositories;
 using OrderProcessing.Phase1.Services;
 using OrderProcessing.Phase2;
 using OrderProcessing.Phase2.Services;
+using OrderProcessing.Phase3;
+using OrderProcessing.Phase3.Services;
+using OrderProcessing.Phase3.Services.SyncServices;
+
+var dataSeeder = new DataSeeder();
+var jsonFileStore = new JsonFileStore();
+var incomingOrderRepository =  new IncomingOrderRepository(jsonFileStore);
+
+// Shared Async Repositories
+var orderRepository = new OrderRepository(jsonFileStore, [13]);
+var customerRepository = new CustomerRepository(jsonFileStore);
+var productRepository = new ProductRepository(jsonFileStore);
+var couponRepository = new CouponRepository(jsonFileStore);
+
+
+// Shared Sync Repositories
+var syncOrderRepository = new SyncOrderRepository(jsonFileStore);
+var syncCustomerRepository = new SyncCustomerRepository(jsonFileStore);
+var syncProductRepository = new SyncProductRepository(jsonFileStore);
+var syncCouponRepository = new SyncCouponRepository(jsonFileStore);
 
 await Run();
 
@@ -28,6 +48,9 @@ async Task Run()
             break;
         case 2:
             await RunPhase2();
+            break;
+        case 3:
+            await RunPhase3();
             break;
         case 5:
             {
@@ -64,21 +87,7 @@ void DisplayMenu()
 
 async Task RunPhase1()
 {
-    var dataSeeder = new DataSeeder();
-    var jsonFileStore = new JsonFileStore();
-    var incomingOrderRepository =  new IncomingOrderRepository(jsonFileStore);
 
-    // Async Repositories
-    var orderRepository = new OrderRepository(jsonFileStore);
-    var customerRepository = new CustomerRepository(jsonFileStore);
-    var productRepository = new ProductRepository(jsonFileStore);
-    var couponRepository = new CouponRepository(jsonFileStore);
-
-    // Sync Repositories
-    var syncOrderRepository = new SyncOrderRepository(jsonFileStore);
-    var syncCustomerRepository = new SyncCustomerRepository(jsonFileStore);
-    var syncProductRepository = new SyncProductRepository(jsonFileStore);
-    var syncCouponRepository = new SyncCouponRepository(jsonFileStore);
 
     var syncOrderValidator = new SyncOrderValidator(syncOrderRepository, syncCustomerRepository, syncProductRepository, syncCouponRepository);
 
@@ -93,12 +102,6 @@ async Task RunPhase1()
 
 async Task RunPhase2()
 {
-    JsonFileStore jsonFileStore = new JsonFileStore();
-    OrderRepository orderRepository = new OrderRepository(jsonFileStore);
-    IncomingOrderRepository incomingOrderRepository = new IncomingOrderRepository(jsonFileStore);
-    ProductRepository productRepository = new ProductRepository(jsonFileStore);
-    CustomerRepository customerRepository = new CustomerRepository(jsonFileStore);
-    CouponRepository couponRepository = new CouponRepository(jsonFileStore);
     IEnumerable<int> failShippingForOrderIds = [7];
     PricingService pricingService = new PricingService(productRepository, customerRepository, couponRepository,
         failShippingForOrderIds);
@@ -122,4 +125,50 @@ async Task RunPhase2()
         orderValidator, orderProcessorV2, productRepository, incomingOrderRepository, reportGenerator);
 
     await phase2Runner.RunAsync();
+}
+
+async Task RunPhase3()
+{
+    Dictionary<int, int> failAttempts = new Dictionary<int, int>
+    {
+        [3] = 2,
+        [17] = int.MaxValue
+    };
+
+    IEnumerable<int> timeoutOrderIds = [5];
+    IEnumerable<int> declinedOrderIds = [8];
+
+    // Async Services
+    CustomerService customerService = new CustomerService(customerRepository);
+    InventoryService inventoryService = new InventoryService(productRepository);
+    EmailService normalEmailService = new EmailService(jsonFileStore, failAttempts);
+    PaymentGateway normalPaymentGateway = new PaymentGateway(jsonFileStore, timeoutOrderIds, declinedOrderIds);
+
+    EmailService comparisonEmailService = new EmailService(jsonFileStore, []);
+    PaymentGateway comparisonPaymentGateway = new PaymentGateway(jsonFileStore, [], []);
+    PricingService pricingService = new PricingService(productRepository, customerRepository, couponRepository, []);
+
+    // Sync Services
+    SyncCustomerService syncCustomerService = new SyncCustomerService(syncCustomerRepository);
+    SyncInventoryService syncInventoryService = new SyncInventoryService(syncProductRepository);
+    SyncEmailService syncEmailService = new SyncEmailService(jsonFileStore, []);
+    SyncPaymentGateway syncPaymentGateway = new SyncPaymentGateway(jsonFileStore, [], []);
+    SyncPricingService syncPricingService = new SyncPricingService(syncProductRepository, syncCustomerRepository,
+        syncCouponRepository, []);
+
+    OrderProcessor normalOrderProcessor = new OrderProcessor(customerService, inventoryService, normalEmailService,
+     normalPaymentGateway, pricingService, orderRepository);
+
+    OrderProcessor comparisonOrderProcessor = new OrderProcessor(customerService, inventoryService, 
+        comparisonEmailService, comparisonPaymentGateway, pricingService, orderRepository);
+
+    
+    SyncOrderProcessor syncOrderProcessor = new SyncOrderProcessor(syncCustomerService, syncInventoryService,
+        syncEmailService, syncPaymentGateway, syncPricingService, syncOrderRepository);
+    
+
+    Phase3Runner phase3Runner = new Phase3Runner(dataSeeder, normalOrderProcessor, syncOrderProcessor,
+         comparisonOrderProcessor, incomingOrderRepository, orderRepository, customerRepository);
+
+    await phase3Runner.RunAsync();
 }
