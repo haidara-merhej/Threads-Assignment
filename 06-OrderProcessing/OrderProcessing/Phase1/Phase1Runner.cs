@@ -26,40 +26,47 @@ public class Phase1Runner
 
     public async Task RunAsync(CancellationToken ct = default)
     {
-        // Initial reset
-        await _dataSeeder.ResetAsync(ct);
-
-        var incomingOrders = _incomingOrderRepository.GetAll();
-
-        // Sync Run
-        Stopwatch stopwatch = Stopwatch.StartNew();
-
-        foreach(var incomingOrder in incomingOrders)
+        try
         {
-            _syncOrderValidator.ValidateOrder(incomingOrder);
+
+            await _dataSeeder.ResetAsync(ct);
+
+            var incomingOrders = _incomingOrderRepository.GetAll();
+
+            // Sync Run
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            foreach(var incomingOrder in incomingOrders)
+            {
+                _syncOrderValidator.ValidateOrder(incomingOrder);
+            }
+
+            stopwatch.Stop();
+
+            var syncElapsedTime = stopwatch.Elapsed.TotalSeconds;
+
+            // Reset before async run
+            await _dataSeeder.ResetAsync(ct);
+
+            incomingOrders = await _incomingOrderRepository.GetAllAsync(ct);
+
+            Stopwatch asyncStopWatch = Stopwatch.StartNew();
+
+            foreach(var incomingOrder in incomingOrders)
+            {
+                await _orderValidator.ValidateOrderAsync(incomingOrder, ct);
+            }
+
+            asyncStopWatch.Stop();
+
+            var asyncElapsedTime = asyncStopWatch.Elapsed.TotalSeconds;
+
+            await PrintSummary(syncElapsedTime, asyncElapsedTime, ct);
         }
-
-        stopwatch.Stop();
-
-        var syncElapsedTime = stopwatch.Elapsed.TotalSeconds;
-
-        // Reset before async run
-        await _dataSeeder.ResetAsync(ct);
-
-        incomingOrders = await _incomingOrderRepository.GetAllAsync(ct);
-
-        Stopwatch asyncStopWatch = Stopwatch.StartNew();
-
-        foreach(var incomingOrder in incomingOrders)
+        catch(OperationCanceledException)
         {
-            await _orderValidator.ValidateOrderAsync(incomingOrder, ct);
+            Console.WriteLine("Phase 1 cancelled.");
         }
-
-        asyncStopWatch.Stop();
-
-        var asyncElapsedTime = asyncStopWatch.Elapsed.TotalSeconds;
-
-        await PrintSummary(syncElapsedTime, asyncElapsedTime, ct);
     }
 
     private async Task PrintSummary(double syncTime, double asyncTime, CancellationToken ct = default)

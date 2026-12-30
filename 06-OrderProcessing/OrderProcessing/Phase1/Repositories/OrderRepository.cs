@@ -19,19 +19,17 @@ public class OrderRepository
 
     private async Task<List<Order>> GetOrdersAsync(CancellationToken ct = default)
     {
-        var orders = (await _jsonFileStore.ReadAsync<Order>(DataFiles.OrdersFile, ct)).ToList();
+        var orders = (await _jsonFileStore.ReadAsync<Order>(DataFiles.OrdersFile, ct)).ToList() ?? [];
 
-        
-        Log.Info($"Order query completed {orders.Count}...");
         return orders;
     }
 
     public async Task<List<Order>> GetAllAsync(CancellationToken ct = default)
     {
-        Log.Info("Opening database connection...");
+        //Log.Info("Opening database connection...");
         await Task.Delay(200, ct);
 
-        Log.Info("Executing order query...");
+        //Log.Info("Executing order query...");
         await Task.Delay(Random.Shared.Next(300, 601), ct);
 
         return await GetOrdersAsync(); 
@@ -87,4 +85,10 @@ public class OrderRepository
         await Task.Delay(200, ct);
     }
 
+    public async Task<List<Order>> GetByCustomerIdAsync(int customerId, CancellationToken ct = default)
+    {
+        var orders = await GetAllAsync(ct);
+
+        return orders.Where(order => order.CustomerId == customerId).ToList();
+    }
 }

@@ -1,3 +1,4 @@
+using OrderProcessing.Phase1.Repositories;
 using OrderProcessing.Phase3.Interfaces;
 using OrderProcessing.Shared.Models;
 using OrderProcessing.Shared.Storage;
@@ -6,14 +7,14 @@ namespace OrderProcessing.Phase3.Services;
 
 public class PaymentGateway : IPaymentGateway
 {
-    private readonly JsonFileStore _jsonFileStore;
+    private readonly PaymentRepository _paymentRepository;
     private readonly HashSet<int> _timeoutOrderIds;
     private readonly HashSet<int> _declineOrderIds;
 
-    public PaymentGateway(JsonFileStore jsonFileStore, IEnumerable<int> timeoutOrderIds, 
+    public PaymentGateway(PaymentRepository paymentRepository, IEnumerable<int> timeoutOrderIds, 
         IEnumerable<int> declineOrderIds)
     {
-        _jsonFileStore = jsonFileStore;
+        _paymentRepository = paymentRepository;
         _timeoutOrderIds = timeoutOrderIds.ToHashSet() ?? [];
         _declineOrderIds = declineOrderIds.ToHashSet() ?? [];
     }
@@ -40,13 +41,7 @@ public class PaymentGateway : IPaymentGateway
         if(_declineOrderIds.Contains(orderId))
             transaction.Status = PaymentStatus.Declined;
 
-        var paymets = (await _jsonFileStore.ReadAsync<PaymentTransaction>(DataFiles.PaymentsFile, ct)).ToList();
-
-        paymets.Add(transaction);
-
-        await _jsonFileStore.WriteAsync(DataFiles.PaymentsFile, paymets, ct);
-
-
+        await _paymentRepository.SaveAsync(transaction, ct);
 
         var isDeclined = transaction.Status == PaymentStatus.Declined;
 
@@ -61,7 +56,7 @@ public class PaymentGateway : IPaymentGateway
 
     public async Task RefundAsync(string transactionId, CancellationToken ct = default)
     {
-        var payments = (await _jsonFileStore.ReadAsync<PaymentTransaction>(DataFiles.PaymentsFile, ct)).ToList();
+        var payments = await _paymentRepository.GetAllAsync(ct);
 
         var transaction = payments.FirstOrDefault(p => p.TransactionId == transactionId);
 
@@ -70,7 +65,7 @@ public class PaymentGateway : IPaymentGateway
 
         transaction.Status = PaymentStatus.Refunded;
 
-        await _jsonFileStore.WriteAsync(DataFiles.PaymentsFile, payments, ct);
+        await _paymentRepository.SaveAsync(transaction);
     }
 
 }

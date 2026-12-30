@@ -37,24 +37,31 @@ public class Phase2Runner
 
     public async Task RunAsync(CancellationToken ct = default)
     {
+        try
+        {
+            await _dataSeeder.ResetAsync(ct);
 
-        await _dataSeeder.ResetAsync(ct);
+            // Race Condition Demo
+            await _raceConditionDemo.RunAsync(ct);
 
-        // Race Condition Demo
-        await _raceConditionDemo.RunAsync(ct);
+            await _dataSeeder.ResetAsync(ct);
 
-        await _dataSeeder.ResetAsync(ct);
+            // Sequential vs Concurrent Comparison
+            await ComparePricingPerformanceAsync(ct);
 
-        // Sequential vs Concurrent Comparison
-        await ComparePricingPerformanceAsync(ct);
+            // Process all validated orders concurrently
+            await ProcessAllValidatedOrdersAsync(ct);
 
-        // Process all validated orders concurrently
-        await ProcessAllValidatedOrdersAsync(ct);
+            // Report generation
+            Task<Report> reportTask = _reportGenerator.GenerateAsync(ct);
+            Console.WriteLine("Generating report...");
+            Report report = await reportTask;
+        }
+        catch(OperationCanceledException)
+        {
+            Console.WriteLine("Phase 2 cancelled.");
+        }
 
-        // Report generation
-        Task<Report> reportTask = _reportGenerator.GenerateAsync(ct);
-        Console.WriteLine("Generating report...");
-        Report report = await reportTask;
     }
     
     private async Task ProcessAllValidatedOrdersAsync(CancellationToken ct = default)

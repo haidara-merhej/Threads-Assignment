@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using OrderProcessing.Phase1.Repositories;
 using OrderProcessing.Phase3.Interfaces;
 using OrderProcessing.Shared.Exceptions;
 using OrderProcessing.Shared.Logging;
@@ -11,12 +12,14 @@ namespace OrderProcessing.Phase3.Services;
 public class EmailService : IEmailService
 {
     private readonly JsonFileStore _jsonFileStore;
+    private readonly EmailRepository _emailRepository;
     private readonly Dictionary<int, int> _failAttempts;
     private readonly ConcurrentDictionary<int, int> _attemptCounters = new();
 
-    public EmailService(JsonFileStore jsonFileStore, Dictionary<int, int> failAttempts)
-    {
-        _jsonFileStore = jsonFileStore;    
+    public EmailService(JsonFileStore jsonFileStore, EmailRepository emailRepository, Dictionary<int, int> failAttempts)
+    {   
+        _jsonFileStore = jsonFileStore;
+        _emailRepository = emailRepository;
         _failAttempts = failAttempts;
     }
 
@@ -28,7 +31,7 @@ public class EmailService : IEmailService
         {
             throw new SmtpUnavailableException($"Email service unavailable for Order #{order.Id}");
         }
-
+        
         EmailMessage emailMessage = new EmailMessage()
         {
             Id = Guid.NewGuid(),
@@ -40,11 +43,8 @@ public class EmailService : IEmailService
             Attempts = attemptCount
         };
     
-        var emails = (await _jsonFileStore.ReadAsync<EmailMessage>(DataFiles.EmailsFile, ct)).ToList();
 
-        emails.Add(emailMessage);
-
-        await _jsonFileStore.WriteAsync(DataFiles.EmailsFile, emails, ct);
+        await _emailRepository.SaveAsync(emailMessage, ct);
 
         Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
             $"Order #{order.Id} -> Email sent successfuly");

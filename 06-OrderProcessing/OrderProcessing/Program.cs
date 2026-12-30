@@ -7,85 +7,101 @@ using OrderProcessing.Phase2.Services;
 using OrderProcessing.Phase3;
 using OrderProcessing.Phase3.Services;
 using OrderProcessing.Phase3.Services.SyncServices;
+using OrderProcessing.Phase4;
+using OrderProcessing.Phase4.Services;
+using OrderProcessing.Phase4.Carriers;
+
+CancellationTokenSource cts = new CancellationTokenSource();
+
+if(args.Length >= 3 && args[1] == "--cancel-after")
+{
+    if(int.TryParse(args[2], out int milliseconds))
+    {
+        cts.CancelAfter(milliseconds);
+    }
+}
 
 var dataSeeder = new DataSeeder();
 var jsonFileStore = new JsonFileStore();
 var incomingOrderRepository =  new IncomingOrderRepository(jsonFileStore);
 
-// Shared Async Repositories
+// Async Repositories
 var orderRepository = new OrderRepository(jsonFileStore, [13]);
 var customerRepository = new CustomerRepository(jsonFileStore);
 var productRepository = new ProductRepository(jsonFileStore);
 var couponRepository = new CouponRepository(jsonFileStore);
+var emailRepository = new EmailRepository(jsonFileStore, orderRepository);
+var paymentRepository = new PaymentRepository(jsonFileStore, orderRepository);
 
-
-// Shared Sync Repositories
+// Sync Repositories
 var syncOrderRepository = new SyncOrderRepository(jsonFileStore);
 var syncCustomerRepository = new SyncCustomerRepository(jsonFileStore);
 var syncProductRepository = new SyncProductRepository(jsonFileStore);
 var syncCouponRepository = new SyncCouponRepository(jsonFileStore);
 
-await Run();
 
-
-
-async Task Run()
+Dictionary<int, int> failAttempts = new Dictionary<int, int>
 {
-    DisplayMenu();
-    var choice = Console.ReadLine();
-    int phase;
+    [3] = 2,
+    [17] = int.MaxValue
+};
 
-    if(!int.TryParse(choice, out phase))
+IEnumerable<int> timeoutOrderIds = [5];
+IEnumerable<int> declinedOrderIds = [8];
+
+// Async Services
+CustomerService customerService = new CustomerService(customerRepository);
+InventoryService inventoryService = new InventoryService(productRepository);
+EmailService emailService = new EmailService(jsonFileStore, emailRepository, failAttempts);
+PaymentGateway paymentGateway = new PaymentGateway(paymentRepository, timeoutOrderIds, declinedOrderIds);
+
+// Sync Services
+SyncCustomerService syncCustomerService = new SyncCustomerService(syncCustomerRepository);
+SyncInventoryService syncInventoryService = new SyncInventoryService(syncProductRepository);
+SyncEmailService syncEmailService = new SyncEmailService(jsonFileStore, []);
+SyncPaymentGateway syncPaymentGateway = new SyncPaymentGateway(jsonFileStore, [], []);
+SyncPricingService syncPricingService = new SyncPricingService(syncProductRepository, syncCustomerRepository,
+    syncCouponRepository, []);
+
+await Run(cts.Token);
+
+
+
+async Task Run(CancellationToken ct = default)
+{
+    if(args.Length > 0)
     {
-        Console.WriteLine("\nInvalid choice. Please select a valid option (1-5)");
-        return;
-    }
-
-    switch(phase)
-    {
-        case 1:
-            await RunPhase1();
-            break;
-        case 2:
-            await RunPhase2();
-            break;
-        case 3:
-            await RunPhase3();
-            break;
-        case 5:
-            {
-                await RunPhase1();
-                await RunPhase2();
+        switch(args[0].ToLower())
+        {
+            case "phase1":
+                await RunPhase1(ct);
                 break;
-            }
-        default:
-            {
-                Console.WriteLine("Invalid phase.");
+            case "phase2":
+                await RunPhase2(ct);
                 break;
-            }
-    }
+            case "phase3":
+                await RunPhase3(ct);
+                break;
+            case "phase4":
+                await RunPhase4(ct);
+                break;
+            case "all":
+                await RunPhase1(ct);
+                await RunPhase2(ct);
+                await RunPhase3(ct);
+                await RunPhase4(ct);
+                break;
+            default:
+                {
+                    Console.WriteLine("Invalid phase.");
+                    break;
+                }
+        }
 
+    }
 }
 
-void DisplayMenu()
-{
-    Console.WriteLine("================================");
-    Console.WriteLine("         ORDER PROCESSING       ");
-    Console.WriteLine("================================\n");
-
-    Console.WriteLine("Select a phase to run:\n");
-
-    Console.WriteLine("1. Phase 1 — Async Data Access Layer");
-    Console.WriteLine("2. Phase 2 — Concurrent Processing");
-    Console.WriteLine("3. Phase 3 — Full Checkout Workflow");
-    Console.WriteLine("4. Phase 4 — Scale-Up");
-    Console.WriteLine("5. All Phases");
-
-    Console.Write("Enter your choice: ");
-
-}
-
-async Task RunPhase1()
+async Task RunPhase1(CancellationToken ct = default)
 {
 
 
@@ -97,10 +113,10 @@ async Task RunPhase1()
     Phase1Runner phase1Runner = new Phase1Runner(dataSeeder, incomingOrderRepository, syncOrderValidator, asyncOrderValidator, orderRepository);
 
 
-    await phase1Runner.RunAsync();
+    await phase1Runner.RunAsync(ct);
 }
 
-async Task RunPhase2()
+async Task RunPhase2(CancellationToken ct = default)
 {
     IEnumerable<int> failShippingForOrderIds = [7];
     PricingService pricingService = new PricingService(productRepository, customerRepository, couponRepository,
@@ -124,40 +140,17 @@ async Task RunPhase2()
     Phase2Runner phase2Runner = new Phase2Runner(orderRepository, orderPricer, raceConditionDemo, dataSeeder,
         orderValidator, orderProcessorV2, productRepository, incomingOrderRepository, reportGenerator);
 
-    await phase2Runner.RunAsync();
+    await phase2Runner.RunAsync(ct);
 }
 
-async Task RunPhase3()
+async Task RunPhase3(CancellationToken ct = default)
 {
-    Dictionary<int, int> failAttempts = new Dictionary<int, int>
-    {
-        [3] = 2,
-        [17] = int.MaxValue
-    };
-
-    IEnumerable<int> timeoutOrderIds = [5];
-    IEnumerable<int> declinedOrderIds = [8];
-
-    // Async Services
-    CustomerService customerService = new CustomerService(customerRepository);
-    InventoryService inventoryService = new InventoryService(productRepository);
-    EmailService normalEmailService = new EmailService(jsonFileStore, failAttempts);
-    PaymentGateway normalPaymentGateway = new PaymentGateway(jsonFileStore, timeoutOrderIds, declinedOrderIds);
-
-    EmailService comparisonEmailService = new EmailService(jsonFileStore, []);
-    PaymentGateway comparisonPaymentGateway = new PaymentGateway(jsonFileStore, [], []);
+    EmailService comparisonEmailService = new EmailService(jsonFileStore, emailRepository, []);
+    PaymentGateway comparisonPaymentGateway = new PaymentGateway(paymentRepository, [], []);
     PricingService pricingService = new PricingService(productRepository, customerRepository, couponRepository, []);
 
-    // Sync Services
-    SyncCustomerService syncCustomerService = new SyncCustomerService(syncCustomerRepository);
-    SyncInventoryService syncInventoryService = new SyncInventoryService(syncProductRepository);
-    SyncEmailService syncEmailService = new SyncEmailService(jsonFileStore, []);
-    SyncPaymentGateway syncPaymentGateway = new SyncPaymentGateway(jsonFileStore, [], []);
-    SyncPricingService syncPricingService = new SyncPricingService(syncProductRepository, syncCustomerRepository,
-        syncCouponRepository, []);
-
-    OrderProcessor normalOrderProcessor = new OrderProcessor(customerService, inventoryService, normalEmailService,
-     normalPaymentGateway, pricingService, orderRepository);
+    OrderProcessor normalOrderProcessor = new OrderProcessor(customerService, inventoryService, emailService,
+     paymentGateway, pricingService, orderRepository);
 
     OrderProcessor comparisonOrderProcessor = new OrderProcessor(customerService, inventoryService, 
         comparisonEmailService, comparisonPaymentGateway, pricingService, orderRepository);
@@ -170,5 +163,31 @@ async Task RunPhase3()
     Phase3Runner phase3Runner = new Phase3Runner(dataSeeder, normalOrderProcessor, syncOrderProcessor,
          comparisonOrderProcessor, incomingOrderRepository, orderRepository, customerRepository);
 
-    await phase3Runner.RunAsync();
+    await phase3Runner.RunAsync(ct);
+}
+
+async Task RunPhase4(CancellationToken ct = default)
+{
+    PricingService pricingService = new PricingService(productRepository, customerRepository, couponRepository, []);
+    
+    OrderProcessor orderProcessor = new OrderProcessor(customerService, inventoryService, emailService,
+        paymentGateway, pricingService, orderRepository);
+
+    CustomerDashboardService customerDashboardService = new CustomerDashboardService(customerRepository,
+        orderRepository, emailRepository, paymentRepository, failPaymentsForCustomerIds: [99]);
+
+    List<IShippingCarrier> shippingCarriers = new()
+    {
+        new FastShip([6], pricingService),
+        new CairoExpress([6], pricingService),
+        new NileCourier([6], pricingService)    
+    };
+
+    ShippingQuoteService shippingQuoteService = new(shippingCarriers);
+
+    EmailService testEmailService = new EmailService(jsonFileStore, emailRepository, []);
+    Phase4Runner phase4Runner = new Phase4Runner(dataSeeder, incomingOrderRepository, orderProcessor,
+        customerDashboardService, orderRepository, shippingQuoteService, testEmailService, emailRepository);
+
+    await phase4Runner.RunAsync(ct);
 }

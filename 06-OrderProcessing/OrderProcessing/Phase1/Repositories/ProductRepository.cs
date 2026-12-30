@@ -17,11 +17,11 @@ public class ProductRepository
 
     public async Task<List<Product>> GetAllAsync(CancellationToken ct = default)
     {
-        Log.Info("Opening database connection...");
-        await Task.Delay(200, ct);
+        //Log.Info("Opening database connection...");
+        //await Task.Delay(200, ct);
 
-        Log.Info("Executing product query...");
-        await Task.Delay(Random.Shared.Next(300, 601), ct);
+        //Log.Info("Executing product query...");
+        //await Task.Delay(Random.Shared.Next(300, 601), ct);
 
         return await GetProductsAsync(ct);
     }

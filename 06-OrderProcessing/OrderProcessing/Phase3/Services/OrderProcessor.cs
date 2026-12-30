@@ -28,196 +28,204 @@ public class OrderProcessor
     }
     public async Task<bool> ProcessOrderAsync(Order order, CancellationToken ct = default)
     {
-        var stopwatch = Stopwatch.StartNew();
-        Customer? customer;
         try
         {
-            customer = await _customerService.GetCustomerAsync(order.CustomerId, ct);
-            stopwatch.Stop();
-
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 1/6 Get Customer ... OK in {stopwatch.ElapsedMilliseconds} ms");
-
-        }
-        catch(CustomerNotFoundException ex)
-        {
-            stopwatch.Stop();
-         
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 1/6 Get Customer ... NOT FOUND Customer, Rejected " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-
-            await RejectOrderAsync(order, ex.Message);
-            return false;
-        }
-
-        if(!customer.IsActive)
-        {
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 1/6 Get Customer ... INACTIVE Customer, Rejected " +
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-
-            await RejectOrderAsync(order, "Customer is inactive");
-            return false;
-        }
-
-        stopwatch.Restart();
-        
-        bool reserved = await _inventoryService.ReserveStockAsync(order, ct);
-
-        stopwatch.Stop();
-
-        if(!reserved)
-        {
-            
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 2/6 Reserve Stock ... INSUFFICIENT Stock, Rejected " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-
-            await RejectOrderAsync(order, $"Insufficient stock");
-            return false;
-        }
-
-        Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-            $"Order #{order.Id} -> step 2/6 Reserve Stock ... OK " + 
-            $"in {stopwatch.ElapsedMilliseconds} ms");
-
-        stopwatch.Restart();
-
-        try
-        {
-            await _pricingService.CalculateTotalAsync(order, ct);
-
-            stopwatch.Stop();
-
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 3/6 Calculate Price ... OK " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-        }
-        catch(InvalidCouponException ex)
-        {
-            stopwatch.Stop();
-            
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 3/6 Calculate Price ... INVALID COUPON, Rejected " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-
-            await RejectOrderAsync(order, ex.Message, ct);
-            return false;
-        }
-        
-        stopwatch.Restart();
-
-        PaymentResult? paymentResult = null;
-        CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(TimeSpan.FromSeconds(3));
-        try
-        {
-            paymentResult = await _paymentGateway.ProcessPaymentAsync(order.Id, order.TotalAmount, cts.Token);
-
-            stopwatch.Stop();
-
-            if(!paymentResult.Success)
+            var stopwatch = Stopwatch.StartNew();
+            Customer? customer;
+            try
             {
+                customer = await _customerService.GetCustomerAsync(order.CustomerId, ct);
+                stopwatch.Stop();
+
                 Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                    $"Order #{order.Id} -> step 4/6 Payment ... DECLINED " + 
+                    $"Order #{order.Id} -> step 1/6 Get Customer ... OK in {stopwatch.ElapsedMilliseconds} ms");
+
+            }
+            catch(CustomerNotFoundException ex)
+            {
+                stopwatch.Stop();
+            
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 1/6 Get Customer ... NOT FOUND Customer, Rejected " + 
                     $"in {stopwatch.ElapsedMilliseconds} ms");
 
-                await HandlePaymentFailureAsync(order, "Card declined by issuer", ct);
+                await RejectOrderAsync(order, ex.Message);
                 return false;
             }
 
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 4/6 Payment ... OK " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-
-            order.TransactionId = paymentResult.TransactionId;
-        }
-        catch (OperationCanceledException)
-        {
-            stopwatch.Stop();
-            
-
-            if(ct.IsCancellationRequested)
-            {
-                await _inventoryService.ReleaseStockAsync(order, ct);
-                throw;
-            }
-            else if(cts.IsCancellationRequested)
+            if(!customer.IsActive)
             {
                 Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                    $"Order #{order.Id} -> step 4/6 Payment ...  TIMEOUT after {stopwatch.ElapsedMilliseconds} ms, released");
-                
-                await HandlePaymentFailureAsync(order, "Payment gateway timeout (3s)", ct);
+                    $"Order #{order.Id} -> step 1/6 Get Customer ... INACTIVE Customer, Rejected " +
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                await RejectOrderAsync(order, "Customer is inactive");
                 return false;
             }
 
-        }
-
-        order.Status = OrderStatus.Completed;
-
-        stopwatch.Restart();
-        try
-        {
-            await _orderRepository.SaveAsync(order, ct);
-
-            stopwatch.Stop();
+            stopwatch.Restart();
             
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 5/6 Save Order ... OK " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-        }
-        catch (DatabaseWriteException)
-        {
-            stopwatch.Stop();
-
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 5/6 Save Order ... FAILED " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms; payment refunded, stock released");
-
-            await HandleOrderFailureAsync(order, "Database save failed after payment", ct);
-            return false;
-        }
-
-        stopwatch.Restart();
-        try
-        {
-            await _emailService.SendConfirmationAsync(order, customer, ct);
+            bool reserved = await _inventoryService.ReserveStockAsync(order, ct);
 
             stopwatch.Stop();
 
-            Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 6/6 Send Email ... OK " + 
-                $"in {stopwatch.ElapsedMilliseconds} ms");
-        }
-        catch (SmtpUnavailableException)
-        {
-            stopwatch.Stop();
+            if(!reserved)
+            {
+                
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 2/6 Reserve Stock ... INSUFFICIENT Stock, Rejected " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                await RejectOrderAsync(order, $"Insufficient stock");
+                return false;
+            }
 
             Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                $"Order #{order.Id} -> step 6/6 Save Order ... FAILED " + 
+                $"Order #{order.Id} -> step 2/6 Reserve Stock ... OK " + 
                 $"in {stopwatch.ElapsedMilliseconds} ms");
 
             stopwatch.Restart();
 
-            bool emailSent =  await _emailService.SendConfirmationWithRetryAsync(order, customer, maxRetries: 3);
-
-            stopwatch.Stop();
-
-            if(emailSent)
+            try
             {
+                await _pricingService.CalculateTotalAsync(order, ct);
+
+                stopwatch.Stop();
+
                 Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                    $"Order #{order.Id} -> step 6/6 Email confirmation sent successfully " + 
+                    $"Order #{order.Id} -> step 3/6 Calculate Price ... OK " + 
                     $"in {stopwatch.ElapsedMilliseconds} ms");
             }
-            else
+            catch(InvalidCouponException ex)
             {
+                stopwatch.Stop();
+                
                 Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
-                    $"Order #{order.Id} -> step 6/6 Email confirmation failed: queued for retry later " + 
+                    $"Order #{order.Id} -> step 3/6 Calculate Price ... INVALID COUPON, Rejected " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                await RejectOrderAsync(order, ex.Message, ct);
+                return false;
+            }
+            
+            stopwatch.Restart();
+
+            PaymentResult? paymentResult = null;
+            CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(3));
+            try
+            {
+                paymentResult = await _paymentGateway.ProcessPaymentAsync(order.Id, order.TotalAmount, cts.Token);
+
+                stopwatch.Stop();
+
+                if(!paymentResult.Success)
+                {
+                    Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                        $"Order #{order.Id} -> step 4/6 Payment ... DECLINED " + 
+                        $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                    await HandlePaymentFailureAsync(order, "Card declined by issuer", ct);
+                    return false;
+                }
+
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 4/6 Payment ... OK " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                order.TransactionId = paymentResult.TransactionId;
+            }
+            catch (OperationCanceledException)
+            {
+                stopwatch.Stop();
+                
+
+                if(ct.IsCancellationRequested)
+                {
+                    await _inventoryService.ReleaseStockAsync(order, ct);
+                    throw;
+                }
+                else if(cts.IsCancellationRequested)
+                {
+                    Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                        $"Order #{order.Id} -> step 4/6 Payment ...  TIMEOUT after {stopwatch.ElapsedMilliseconds} ms, released");
+                    
+                    await HandlePaymentFailureAsync(order, "Payment gateway timeout (3s)", ct);
+                    return false;
+                }
+            }
+
+            order.Status = OrderStatus.Completed;
+
+            stopwatch.Restart();
+            try
+            {
+                await _orderRepository.SaveAsync(order, ct);
+
+                stopwatch.Stop();
+                
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 5/6 Save Order ... OK " + 
                     $"in {stopwatch.ElapsedMilliseconds} ms");
             }
+            catch (DatabaseWriteException)
+            {
+                stopwatch.Stop();
+
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 5/6 Save Order ... FAILED " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms; payment refunded, stock released");
+
+                await HandleOrderFailureAsync(order, "Database save failed after payment", ct);
+                return false;
+            }
+
+            stopwatch.Restart();
+            try
+            {
+                await _emailService.SendConfirmationAsync(order, customer, ct);
+
+                stopwatch.Stop();
+
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 6/6 Send Email ... OK " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+            }
+            catch (SmtpUnavailableException)
+            {
+                stopwatch.Stop();
+
+                Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                    $"Order #{order.Id} -> step 6/6 Save Order ... FAILED " + 
+                    $"in {stopwatch.ElapsedMilliseconds} ms");
+
+                stopwatch.Restart();
+
+                bool emailSent =  await _emailService.SendConfirmationWithRetryAsync(order, customer, maxRetries: 3);
+
+                stopwatch.Stop();
+
+                if(emailSent)
+                {
+                    Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                        $"Order #{order.Id} -> step 6/6 Email confirmation sent successfully " + 
+                        $"in {stopwatch.ElapsedMilliseconds} ms");
+                }
+                else
+                {
+                    Log.Info($"[{DateTime.Now:HH:mm:ss.fff}] [{Environment.CurrentManagedThreadId}] " + 
+                        $"Order #{order.Id} -> step 6/6 Email confirmation failed: queued for retry later " + 
+                        $"in {stopwatch.ElapsedMilliseconds} ms");
+                }
+            }
+            
         }
-        
+        catch(OperationCanceledException)
+        {
+            await HandleOrderCancellationAsync(order, "Cancelled");
+            throw;
+        }
+
         return order.Status == OrderStatus.Completed;
     }
 
@@ -256,4 +264,12 @@ public class OrderProcessor
         await _orderRepository.SaveAsync(order, ct);
     }
 
+    private async Task HandleOrderCancellationAsync(Order order, string failureReason, CancellationToken ct = default)
+    {
+        await _paymentGateway.RefundAsync(order.TransactionId!, ct);
+        await _inventoryService.ReleaseStockAsync(order, ct);
+        order.Status = OrderStatus.Pending;
+        order.FailureReason = failureReason;
+        await _orderRepository.SaveAsync(order, ct);
+    }
 }

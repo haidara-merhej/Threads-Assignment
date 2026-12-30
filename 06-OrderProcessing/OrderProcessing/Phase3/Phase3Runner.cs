@@ -31,62 +31,82 @@ public class Phase3Runner
     
     public async Task RunAsync(CancellationToken ct = default)
     {
-        await _dataSeeder.ResetAsync(ct);
+        try
+        {
+            await _dataSeeder.ResetAsync(ct);
 
-        await ProcessAllOrdersAsync(ct);
+            await ProcessAllOrdersAsync(ct);
 
-        await _dataSeeder.ResetAsync(ct);
+            await _dataSeeder.ResetAsync(ct);
 
-        await RunComparisonAsync(ct);
+            await RunComparisonAsync(ct);
 
-        await _dataSeeder.ResetAsync(ct);
+            await _dataSeeder.ResetAsync(ct);
 
-        await ProcessAllOrdersAsync(ct);
+            await ProcessAllOrdersAsync(ct);
 
-        var order = (await _orderRepository.GetAllAsync(ct)).FirstOrDefault(order => order.Id == 1);
-        var customer = await _customerRepository.GetByIdAsync(1, ct);
+            var order = (await _orderRepository.GetAllAsync(ct)).FirstOrDefault(order => order.Id == 1);
+            var customer = await _customerRepository.GetByIdAsync(1, ct);
 
-        await _normalOrderProcessor.ProcessOrderWithoutAwaitAsync(order!, customer!, ct);
+            await _normalOrderProcessor.ProcessOrderWithoutAwaitAsync(order!, customer!, ct);
+        }
+        catch(OperationCanceledException)
+        {
+            Console.WriteLine("phase 3 cancelled.");
+        }
+
     }
 
 
     private async Task ProcessAllOrdersAsync(CancellationToken ct = default)
     {
-        List<Order> orders = await _incomingOrderRepository.GetAllAsync(ct);
-
-        List<Task<bool>> tasks = new List<Task<bool>>();
-
-        Stopwatch processingStopwatch = Stopwatch.StartNew();
-
-        foreach(var order in orders)
+        try
         {
-           tasks.Add(_normalOrderProcessor.ProcessOrderAsync(order, ct));
+            List<Order> orders = await _incomingOrderRepository.GetAllAsync(ct);
+
+            List<Task<bool>> tasks = new List<Task<bool>>();
+
+            Stopwatch processingStopwatch = Stopwatch.StartNew();
+            foreach(var order in orders)
+            {
+                ct.ThrowIfCancellationRequested();
+                tasks.Add(_normalOrderProcessor.ProcessOrderAsync(order, ct));
+            }
+
+            bool[] results = new bool[tasks.Count];
+            try
+            {
+                results = await Task.WhenAll(tasks);
+            }
+            catch(OperationCanceledException)
+            {
+                throw;
+            }
+            
+
+            processingStopwatch.Stop();
+
+            var completedOrders = results.Count(result => result);
+            var failedOrders = results.Count(result => !result);
+
+            Console.WriteLine("\n===== Processing All Orders =====");
+            Console.WriteLine("-----------------------------------");
+            Console.WriteLine($"Total Orders: {orders.Count}");
+            Console.WriteLine($"Completed Orders: {completedOrders}");
+            Console.WriteLine($"Failed Orders: {failedOrders}");
+            Console.WriteLine($"Total Duration: {processingStopwatch.ElapsedMilliseconds} ms");
+        }
+        catch(OperationCanceledException)
+        {
+            throw;
         }
 
-        var results = new List<bool>();
-
-        foreach(var task in tasks)
-        {
-            results.Add(await task);
-        }
-
-        processingStopwatch.Stop();
-
-        var completedOrders = results.Count(result => result);
-        var failedOrders = results.Count(result => !result);
-
-        Console.WriteLine("\n===== Processing All Orders =====");
-        Console.WriteLine("-----------------------------------");
-        Console.WriteLine($"Total Orders: {orders.Count}");
-        Console.WriteLine($"Completed Orders: {completedOrders}");
-        Console.WriteLine($"Failed Orders: {failedOrders}");
-        Console.WriteLine($"Total Duration: {processingStopwatch.ElapsedMilliseconds} ms");
     }
    
     private async Task RunComparisonAsync(CancellationToken ct = default)
     {
         List<Order> syncOrders = _incomingOrderRepository.GetAll().Take(10).ToList();
-
+        Console.WriteLine("\nSync Orders: " + syncOrders.Count);
         RunSyncComparison(syncOrders);
 
         await _dataSeeder.ResetAsync(ct);
@@ -98,17 +118,17 @@ public class Phase3Runner
     
     private void RunSyncComparison(List<Order> comparisonOrders)
     {
-        Thread[] threads = new Thread[comparisonOrders.Count];
-        bool[] results = new bool[comparisonOrders.Count];
+        List<Thread> threads = new List<Thread>();
+        List<bool> results = new List<bool>();
 
         Stopwatch processingStopwatch = Stopwatch.StartNew();
 
         for(int i = 0; i < comparisonOrders.Count; i++)
         {
-            threads[i] = new Thread(() =>
+            threads.Add(new Thread(() =>
             {
-               results[i] = _syncOrderProcessor.ProcessOrder(comparisonOrders[i]); 
-            });
+               results.Add(_syncOrderProcessor.ProcessOrder(comparisonOrders[i])); 
+            }));
 
             threads[i].Start();
         }

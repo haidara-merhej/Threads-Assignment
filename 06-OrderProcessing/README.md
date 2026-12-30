@@ -1,5 +1,119 @@
 # Order Processing System
 
+## Project Structure
+
+The project is organized by phase, with shared infrastructure separated
+from phase-specific repositories, services, and execution flows.
+
+``` text
+06-OrderProcessing/
+├── OrderProcessing/
+│   ├── Shared/
+│   │   ├── Models/
+│   │   ├── Storage/
+│   │   ├── Logging/
+│   │   └── Exceptions/
+│   ├── Phase1/
+│   │   ├── Repositories/
+│   │   ├── Services/
+│   │   └── Phase1Runner.cs
+│   ├── Phase2/
+│   │   └── Services/
+│   ├── Phase3/
+│   │   ├── Interfaces/
+│   │   ├── Services/
+│   │   │   └── SyncServices/
+│   │   └── Phase3Runner.cs
+│   ├── Phase4/
+│   │   ├── Carriers/
+│   │   ├── Services/
+│   │   └── Phase4Runner.cs
+│   └── Program.cs
+├── sample-output/
+├── screenshots/
+└── README.md
+```
+
+### Main responsibilities
+
+  -----------------------------------------------------------------------
+  Component                           Responsibility
+  ----------------------------------- -----------------------------------
+  `Program.cs`                        Reads the requested run mode or
+                                      displays the phase menu, then
+                                      initializes and runs the selected
+                                      phase.
+
+  `Shared/Models`                     Contains shared application models,
+                                      including `CustomerDashboard` and
+                                      `ShippingQuote`.
+
+  `Shared/Storage`                    Provides centralized JSON file
+                                      reading and writing, serialization
+                                      settings, and file synchronization.
+
+  `Shared/Logging`                    Provides synchronized application
+                                      logging.
+
+  `Shared/Exceptions`                 Contains custom application
+                                      exceptions.
+
+  `Phase1`                            Handles incoming order validation
+                                      and related data access.
+
+  `Phase2`                            Handles pricing, concurrent
+                                      processing, invoice generation, and
+                                      reporting.
+
+  `Phase3`                            Implements the checkout workflow,
+                                      including customer, inventory,
+                                      payment, and email operations.
+
+  `Phase3/Services/SyncServices`      Contains synchronous service
+                                      implementations used for comparison
+                                      and benchmarking.
+
+  `Phase4/Carriers`                   Contains the shipping carrier
+                                      interface and its implementations.
+
+  `Phase4/Services`                   Contains customer dashboard and
+                                      shipping quote services.
+
+  `Phase1Runner`--`Phase4Runner`      Orchestrate the execution flow of
+                                      their respective phases.
+  -----------------------------------------------------------------------
+
+  The project uses manual constructor injection to provide dependencies.
+  It does not use a dependency injection container.
+
+## How To Run
+
+Run the commands form the `OrderProcessing` project directory.
+
+### Run a Specific Phase
+
+ dotnet run -- phase1
+
+ dotnet run -- phase2
+
+ dotnet run -- phase3
+  
+ dotnet run -- phase4
+
+### Run All Phases
+
+dotnet run -- all
+
+### Cancellation Testing
+
+dotnet run -- phase3 --cancel-after <millisconds>
+
+Exmaple:
+
+dotnet run -- phase3 --cancel-after 4000
+
+This example requests cancellation after 4 seconds
+
 ## Phase 1 — Async Data Access Layer
 
 ### How to Run Phase 1
@@ -354,3 +468,292 @@ allows the handler to use `await` while keeping the required
 event-handler signature. It remains important to handle exceptions
 inside the event handler because the publisher cannot await or catch
 them through a returned Task.
+
+## Phase 4 -- Scale-Up
+
+### 1. Which tool did you use in Tasks 10.1--10.4, and why can't "start, then await one by one" meet the requirements?
+
+-   **Task 10.1 -- Live checkout progress:** `Task.WhenEach` with
+    `await foreach`. It yields tasks in completion order, so each order
+    can be reported immediately when it finishes. Awaiting tasks one by
+    one in their original order can delay reporting a task that has
+    already completed if an earlier task is still running.
+-   **Task 10.2 -- Customer dashboard:** `Task.WhenAll`. The four
+    independent data loads (customer, orders, payments, and emails) can
+    run concurrently, and the dashboard is built after all of them
+    finish. Awaiting each load before starting the next would make the
+    loads sequential and increase the total waiting time.
+-   **Task 10.3 -- Fastest shipping quote:** `Task.WhenAny`, used in a
+    loop to select the first successful quote. If the first completed
+    carrier fails, the service continues waiting for another carrier.
+    Awaiting carriers one by one in list order would not return the
+    fastest successful quote; it could wait for a slower carrier while a
+    faster one has already completed.
+-   **Task 10.4 A -- Fraud scoring:** `Parallel.ForAsync`, with the
+    maximum degree of parallelism set to `Environment.ProcessorCount`.
+    The CPU-bound scoring work is distributed across available processor
+    cores instead of being processed sequentially.
+-   **Task 10.4 B -- Email sending:** `Parallel.ForAsync`, with
+    `MaxDegreeOfParallelism = 4`. This limits the number of concurrent
+    asynchronous email sends to four. Processing the sends sequentially
+    would not meet the concurrency requirement or make effective use of
+    the I/O wait time.
+
+### 2. In Task 10.2, when several loads fail, how do you get every exception? What does a plain await give you?
+
+After awaiting `Task.WhenAll`, inspect the faulted tasks and collect
+their exceptions using `task.Exception.Flatten().InnerExceptions`. These
+can be combined into an `AggregateException`.
+
+A plain `await` on the `Task.WhenAll` task propagates one exception to
+the caller. The other exceptions are still available through the
+`Exception` property of the completed `WhenAll` task.
+
+### 3. In Task 10.3, what happens to the losing carriers if you never cancel them?
+
+The losing carrier tasks continue running even after a winning quote has
+been selected. Their work is no longer needed, so allowing them to
+continue wastes resources. Cancelling the remaining carriers stops
+unnecessary work after a winner is found.
+
+### 4. Why does Task 10.4 A get faster with more CPU cores, while Task 10.4 B does not depend on the number of cores?
+
+Task 10.4 A performs CPU-bound calculations. More CPU cores allow more
+calculations to execute in parallel, which can reduce the total
+processing time.
+
+Task 10.4 B performs I/O-bound email operations. Most of the time is
+spent waiting for the asynchronous send operation, not performing CPU
+calculations. Its concurrency is limited to four simultaneous sends, so
+the number of CPU cores is not the main factor.
+
+### 5. What is the difference between parallel work (Task 10.4 A) and concurrent asynchronous work (Task 10.1)?
+
+Parallel work means executing CPU-bound operations at the same time on
+multiple processor cores.
+
+Concurrent asynchronous work means allowing multiple operations to be in
+progress during overlapping periods. When an operation is waiting for
+I/O, its thread can be released to do other work. It does not require
+the operations to execute simultaneously on multiple CPU cores.
+
+In this project, Task 10.4 A uses parallelism to calculate fraud scores,
+while Task 10.1 uses asynchronous concurrency to process orders and
+report each one as it completes.
+
+### 6. Show a cancelled run (`--cancel-after`) and explain what happened to the orders, the stock and the payments.
+
+**Command used:**
+
+``` bash
+dotnet run -- phase3 --cancel-after 4000
+```
+
+The cancellation token requested cancellation after the specified delay.
+No new orders were started after cancellation was requested. Orders that
+were already being processed entered the cancellation-handling path in
+`OrderProcessor`.
+
+-   **Orders:** Each in-progress cancelled order was saved with
+    `Status = Pending` and `FailureReason = "Cancelled"`.
+-   **Stock:** Any stock reserved for an order that was cancelled was
+    released.
+-   **Payments:** Any payment that had already been captured was
+    refunded.
+
+The order save operation in the cancellation handler uses
+`CancellationToken.None`. This is necessary because the original
+cancellation token has already been cancelled, but saving the
+cancellation result must still complete.
+
+`Task.WhenAll` waits for all started order-processing tasks to finish
+their cancellation handling and cleanup before the phase exits.
+
+## Storage Design
+
+### Runtime data location
+
+The runtime data directory is created under:
+
+``` csharp
+Path.Combine(AppContext.BaseDirectory, "Data")
+```
+
+When running the project in Debug configuration, this is normally
+located under the build output directory, such as
+`bin/Debug/<target-framework>/Data`.
+
+The `DataSeeder` resets the data directory at the beginning of a phase
+and recreates the required seed files. Data is not reset in the middle
+of a phase unless the assignment explicitly requires it.
+
+### Stored files
+
+Each collection is stored in its own JSON file. Collection files contain
+JSON arrays; an empty collection is represented by `[]`, not by an empty
+file.
+
+  ---------------------------------------------------------------------
+  File or directory                  Purpose
+  ---------------------------------- ----------------------------------
+  `customers.json`                   Seeded customer records.
+
+  `products.json`                    Product records, including stock
+                                     and weight information. Stock
+                                     changes when items are reserved or
+                                     released.
+
+  `coupons.json`                     Seeded coupon records.
+
+  `incoming_orders.json`             The seeded incoming orders used
+                                     for validation.
+
+  `orders.json`                      Orders after validation and
+                                     processing.
+
+  `payments.json`                    Payment transaction records used
+                                     by the payment phase.
+
+  `emails.json`                      The email outbox records.
+
+  `email_retry.json`                 Emails that remain unsuccessful
+                                     after the retry attempts.
+
+  `invoices/`                        Generated invoice text files,
+                                     named `invoice_<orderId>.txt`.
+
+  `reports/`                         Generated report JSON files, named
+                                     with a timestamp.
+  ---------------------------------------------------------------------
+### JSON serialization
+
+The application uses `System.Text.Json` with shared serializer options:
+
+-   Indented JSON (`WriteIndented = true`).
+-   Camel-case property names.
+-   `JsonStringEnumConverter`, so enum values are stored as readable
+    strings.
+-   UTF-8 text files.
+
+`JsonFileStore` centralizes collection-file access. Repositories use it
+rather than independently implementing JSON serialization and file I/O.
+Invoice and report generation write their own output artifacts as
+required by the assignment.
+
+### Concurrent file access and data consistency
+
+Several protections are used because multiple asynchronous operations
+can access the same files:
+
+1.  `JsonFileStore` maintains a `SemaphoreSlim` per file path. This
+    prevents overlapping reads or writes through the store from
+    interfering with one another.
+2.  Writes use a temporary file followed by a move/replace operation.
+    This reduces the risk of leaving a partially written JSON file if a
+    write is interrupted.
+3.  A repository operation that performs a complete read-modify-write
+    sequence needs protection around the entire sequence, not only
+    around the individual file read and write calls.
+    `OrderRepository.SaveAsync` therefore uses its own `SemaphoreSlim`
+    so concurrent saves do not overwrite one another's updates.
+4.  Stock reservation and release are protected across the complete
+    read-check-modify-write operation. Protecting only the individual
+    file operations would still allow two reservations to read the same
+    old stock value and both make a decision based on it.
+5.  The deliberately unsafe race-condition demonstration bypasses the
+    normal synchronization only to show the lost-update problem. The
+    normal reservation and release operations use synchronization.
+
+A missing collection file is treated as an empty collection when
+reading. Invalid JSON is surfaced as a data-corruption error rather than
+silently treated as valid data.
+
+## Problems and Solutions
+
+### 1. Lost updates when saving orders concurrently
+
+**Problem:** Multiple order-processing operations could read the same
+version of `orders.json`, modify their own order, and then write the
+collection. A later write could overwrite changes saved by another
+operation.
+
+**Solution:** Added a repository-level `SemaphoreSlim` around the
+complete `OrderRepository.SaveAsync` read-modify-write sequence. The
+JSON store's per-file semaphore alone was not sufficient because it
+protected each file operation separately, not the whole repository
+operation.
+
+### 2. Stock overselling caused by a race condition
+
+**Problem:** Two orders could read that the last unit of a product was
+available before either reservation had saved its update. Both
+operations could therefore report a successful reservation.
+
+**Solution:** Protected the complete stock reservation and release
+operations with a shared `SemaphoreSlim` in the product repository. The
+critical section includes reading the products, checking availability,
+changing the stock, and saving the updated collection.
+
+### 3. Reading orders from the wrong repository during validation
+
+**Problem:** The validation flow initially read from `OrderRepository`,
+which contains processed orders, instead of reading the incoming orders
+that still needed validation. This resulted in no incoming orders being
+processed.
+
+**Solution:** Changed the validation flow to read from
+`IncomingOrderRepository`. Validation tasks are started for the incoming
+orders, awaited together, and each validation operation saves its
+result.
+
+### 4. Invoice line items showing a zero unit price
+
+**Problem:** Invoice generation used the `UnitPrice` stored on each
+order item. That value had not been populated during subtotal
+calculation, so invoice line totals could be incorrect.
+
+**Solution:** `PricingService.CalculateSubTotalAsync` now assigns the
+product's current unit price to each order item before calculating the
+line total. The populated order item data is then available to the later
+invoice-generation step.
+
+### 5. A failed order interrupting the processing of other orders
+
+**Problem:** Processing orders concurrently means one task can fail
+while other tasks are still running. Allowing an exception to escape the
+runner's per-order handling could prevent the remaining task results
+from being handled correctly.
+
+**Solution:** The processing method does not swallow exceptions. The
+phase runner awaits and handles each processing task separately. For a
+failed order, it marks the order as `Failed`, records the error,
+releases the stock reserved for that order, saves the updated order, and
+continues handling the remaining tasks.
+
+### 6. Losing track of stock reserved before an order failed
+
+**Problem:** If an order failed after reserving some of its items, the
+application needed to know exactly which reservations had succeeded so
+that it would not leave stock unavailable.
+
+**Solution:** The runner keeps a separate list of successfully reserved
+items for each order and passes the corresponding list to the processing
+operation. If processing fails, only those successfully reserved items
+are released.
+
+### 7. Preserving the correct order data while benchmarking pricing
+
+**Problem:** Sequential and concurrent pricing both modify the order's
+pricing fields and item unit prices. Reusing the same mutable order
+instance for both measurements could make the second run depend on the
+first run's changes.
+
+**Solution:** Created independent deep copies of the order for the
+sequential and concurrent measurements. Each benchmark therefore starts
+from the same original order data.
+
+------------------------------------------------------------------------
+
+*This document contains the Project Structure, Storage Design, and
+Problems and Solutions sections. The Project Structure reflects the
+project through Phase 4.*
