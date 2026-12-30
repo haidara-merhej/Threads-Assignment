@@ -1,0 +1,432 @@
+﻿[
+  {
+    "id": 4,
+    "customerId": 4,
+    "orderItems": [
+      {
+        "productId": 6,
+        "quantity": 1,
+        "unitPrice": 0
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 0,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.2270318+03:00",
+    "failureReason": "Customer is inactive",
+    "transactionId": null
+  },
+  {
+    "id": 15,
+    "customerId": 99,
+    "orderItems": [
+      {
+        "productId": 2,
+        "quantity": 1,
+        "unitPrice": 0
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 0,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.2270428+03:00",
+    "failureReason": "Customer #99 not found",
+    "transactionId": null
+  },
+  {
+    "id": 19,
+    "customerId": 9,
+    "orderItems": [
+      {
+        "productId": 8,
+        "quantity": 1,
+        "unitPrice": 70.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 70.00,
+    "discount": 0.00,
+    "shippingCost": 6.90,
+    "totalAmount": 76.90,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270452+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-D6E53E1E8BE9"
+  },
+  {
+    "id": 17,
+    "customerId": 7,
+    "orderItems": [
+      {
+        "productId": 2,
+        "quantity": 1,
+        "unitPrice": 800.00
+      }
+    ],
+    "couponCode": "SAVE10",
+    "subTotal": 800.00,
+    "discount": 120.00,
+    "shippingCost": 7.30,
+    "totalAmount": 687.30,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270441+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-1CB2AD1577AF"
+  },
+  {
+    "id": 2,
+    "customerId": 2,
+    "orderItems": [
+      {
+        "productId": 2,
+        "quantity": 1,
+        "unitPrice": 800.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 800.00,
+    "discount": 40.00,
+    "shippingCost": 7.30,
+    "totalAmount": 767.30,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270302+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-ABBAEFD1E942"
+  },
+  {
+    "id": 11,
+    "customerId": 1,
+    "orderItems": [
+      {
+        "productId": 4,
+        "quantity": 1,
+        "unitPrice": 90.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 90.00,
+    "discount": 9.00,
+    "shippingCost": 8.30,
+    "totalAmount": 89.30,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270388+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-E646C7A18A99"
+  },
+  {
+    "id": 18,
+    "customerId": 8,
+    "orderItems": [
+      {
+        "productId": 6,
+        "quantity": 1,
+        "unitPrice": 150.00
+      }
+    ],
+    "couponCode": "FAKE50",
+    "subTotal": 150.00,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.2270447+03:00",
+    "failureReason": "Coupon for Order #18 is invalid or expired.",
+    "transactionId": null
+  },
+  {
+    "id": 12,
+    "customerId": 2,
+    "orderItems": [
+      {
+        "productId": 2,
+        "quantity": 1,
+        "unitPrice": 800.00
+      }
+    ],
+    "couponCode": "OLD20",
+    "subTotal": 800.00,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.227041+03:00",
+    "failureReason": "Coupon for Order #12 is invalid or expired.",
+    "transactionId": null
+  },
+  {
+    "id": 10,
+    "customerId": 10,
+    "orderItems": [
+      {
+        "productId": 4,
+        "quantity": 1,
+        "unitPrice": 0
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 0,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.2270382+03:00",
+    "failureReason": "Insufficient stock",
+    "transactionId": null
+  },
+  {
+    "id": 9,
+    "customerId": 9,
+    "orderItems": [
+      {
+        "productId": 3,
+        "quantity": 5,
+        "unitPrice": 0
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 0,
+    "discount": 0,
+    "shippingCost": 0,
+    "totalAmount": 0,
+    "status": "Rejected",
+    "createdAt": "2026-12-23T10:35:39.2270376+03:00",
+    "failureReason": "Insufficient stock",
+    "transactionId": null
+  },
+  {
+    "id": 6,
+    "customerId": 6,
+    "orderItems": [
+      {
+        "productId": 5,
+        "quantity": 1,
+        "unitPrice": 45.00
+      }
+    ],
+    "couponCode": "FLASH20",
+    "subTotal": 45.00,
+    "discount": 9.00,
+    "shippingCost": 6.90,
+    "totalAmount": 42.90,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.227033+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-A2E0B729E4EF"
+  },
+  {
+    "id": 16,
+    "customerId": 6,
+    "orderItems": [
+      {
+        "productId": 7,
+        "quantity": 1,
+        "unitPrice": 350.00
+      },
+      {
+        "productId": 5,
+        "quantity": 1,
+        "unitPrice": 45.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 395.00,
+    "discount": 0.00,
+    "shippingCost": 18.40,
+    "totalAmount": 413.40,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270435+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-5825CBAE98F7"
+  },
+  {
+    "id": 5,
+    "customerId": 5,
+    "orderItems": [
+      {
+        "productId": 7,
+        "quantity": 1,
+        "unitPrice": 350.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 350.00,
+    "discount": 35.00,
+    "shippingCost": 16.50,
+    "totalAmount": 331.50,
+    "status": "PaymentFailed",
+    "createdAt": "2026-12-23T10:35:39.2270324+03:00",
+    "failureReason": "Payment gateway timeout (3s)",
+    "transactionId": null
+  },
+  {
+    "id": 3,
+    "customerId": 3,
+    "orderItems": [
+      {
+        "productId": 5,
+        "quantity": 2,
+        "unitPrice": 45.00
+      },
+      {
+        "productId": 8,
+        "quantity": 1,
+        "unitPrice": 70.00
+      }
+    ],
+    "couponCode": "WELCOME15",
+    "subTotal": 160.00,
+    "discount": 24.00,
+    "shippingCost": 10.70,
+    "totalAmount": 146.70,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270312+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-108758B5C0DE"
+  },
+  {
+    "id": 20,
+    "customerId": 10,
+    "orderItems": [
+      {
+        "productId": 1,
+        "quantity": 1,
+        "unitPrice": 1200.00
+      },
+      {
+        "productId": 6,
+        "quantity": 1,
+        "unitPrice": 150.00
+      }
+    ],
+    "couponCode": "FLASH20",
+    "subTotal": 1350.00,
+    "discount": 337.50,
+    "shippingCost": 0,
+    "totalAmount": 1012.50,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270459+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-00C6FDCBF30F"
+  },
+  {
+    "id": 14,
+    "customerId": 5,
+    "orderItems": [
+      {
+        "productId": 8,
+        "quantity": 2,
+        "unitPrice": 70.00
+      },
+      {
+        "productId": 5,
+        "quantity": 1,
+        "unitPrice": 45.00
+      }
+    ],
+    "couponCode": "WELCOME15",
+    "subTotal": 185.00,
+    "discount": 46.25,
+    "shippingCost": 10.70,
+    "totalAmount": 149.45,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270423+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-54DC7A20FAA5"
+  },
+  {
+    "id": 7,
+    "customerId": 7,
+    "orderItems": [
+      {
+        "productId": 6,
+        "quantity": 1,
+        "unitPrice": 150.00
+      },
+      {
+        "productId": 8,
+        "quantity": 1,
+        "unitPrice": 70.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 220.00,
+    "discount": 11.00,
+    "shippingCost": 9.00,
+    "totalAmount": 218.00,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2270364+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-FBC2420FE975"
+  },
+  {
+    "id": 8,
+    "customerId": 8,
+    "orderItems": [
+      {
+        "productId": 1,
+        "quantity": 1,
+        "unitPrice": 1200.00
+      }
+    ],
+    "couponCode": "SAVE10",
+    "subTotal": 1200.00,
+    "discount": 240.00,
+    "shippingCost": 0,
+    "totalAmount": 960.00,
+    "status": "PaymentFailed",
+    "createdAt": "2026-12-23T10:35:39.227037+03:00",
+    "failureReason": "Card declined by issuer",
+    "transactionId": null
+  },
+  {
+    "id": 1,
+    "customerId": 1,
+    "orderItems": [
+      {
+        "productId": 1,
+        "quantity": 1,
+        "unitPrice": 1200.00
+      },
+      {
+        "productId": 3,
+        "quantity": 1,
+        "unitPrice": 25.00
+      }
+    ],
+    "couponCode": "SAVE10",
+    "subTotal": 1225.00,
+    "discount": 245.00,
+    "shippingCost": 0,
+    "totalAmount": 980.00,
+    "status": "Completed",
+    "createdAt": "2026-12-23T10:35:39.2268187+03:00",
+    "failureReason": null,
+    "transactionId": "TXN-1F27918F9926"
+  },
+  {
+    "id": 13,
+    "customerId": 3,
+    "orderItems": [
+      {
+        "productId": 6,
+        "quantity": 2,
+        "unitPrice": 150.00
+      }
+    ],
+    "couponCode": null,
+    "subTotal": 300.00,
+    "discount": 0.00,
+    "shippingCost": 9.20,
+    "totalAmount": 309.20,
+    "status": "Failed",
+    "createdAt": "2026-12-23T10:35:39.2270416+03:00",
+    "failureReason": "Database save failed after payment",
+    "transactionId": "TXN-AD2AB736C139"
+  }
+]

@@ -1,0 +1,12 @@
+﻿[
+  {
+    "id": "ab8123a2-9236-49ef-bd2e-3631f24a19ff",
+    "orderId": 17,
+    "to": "Karim Samir",
+    "subject": "Order Confirmation - Order #17",
+    "body": "Your order #17 has been confirmed successfully.",
+    "sentAt": "2026-12-19T10:40:24.2743892+03:00",
+    "attempts": 4,
+    "lastError": "Email service unavailable for Order #17"
+  }
+]

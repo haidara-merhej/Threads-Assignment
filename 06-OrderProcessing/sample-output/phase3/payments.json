@@ -1,0 +1,93 @@
+﻿[
+  {
+    "orderId": 11,
+    "amount": 89.30,
+    "status": "Captured",
+    "transactionId": "TXN-D584FF102A0E",
+    "createdAt": "2026-12-19T10:40:12.1525993+03:00"
+  },
+  {
+    "orderId": 6,
+    "amount": 42.90,
+    "status": "Captured",
+    "transactionId": "TXN-A8A1AAF51001",
+    "createdAt": "2026-12-19T10:40:14.2091776+03:00"
+  },
+  {
+    "orderId": 17,
+    "amount": 687.30,
+    "status": "Captured",
+    "transactionId": "TXN-149AB96D206D",
+    "createdAt": "2026-12-19T10:40:19.7846724+03:00"
+  },
+  {
+    "orderId": 2,
+    "amount": 767.30,
+    "status": "Captured",
+    "transactionId": "TXN-FBA188E722B0",
+    "createdAt": "2026-12-19T10:40:22.0675308+03:00"
+  },
+  {
+    "orderId": 13,
+    "amount": 309.20,
+    "status": "Refunded",
+    "transactionId": "TXN-280AFBED65CB",
+    "createdAt": "2026-12-19T10:40:22.924038+03:00"
+  },
+  {
+    "orderId": 8,
+    "amount": 960.00,
+    "status": "Declined",
+    "transactionId": "TXN-04B80A3572FC",
+    "createdAt": "2026-12-19T10:40:24.7243442+03:00"
+  },
+  {
+    "orderId": 19,
+    "amount": 76.90,
+    "status": "Captured",
+    "transactionId": "TXN-F37D4A7C3288",
+    "createdAt": "2026-12-19T10:40:26.038495+03:00"
+  },
+  {
+    "orderId": 20,
+    "amount": 1012.50,
+    "status": "Captured",
+    "transactionId": "TXN-B192D37A53A6",
+    "createdAt": "2026-12-19T10:40:28.2066426+03:00"
+  },
+  {
+    "orderId": 3,
+    "amount": 146.70,
+    "status": "Captured",
+    "transactionId": "TXN-51B83F119AEF",
+    "createdAt": "2026-12-19T10:40:29.4391158+03:00"
+  },
+  {
+    "orderId": 7,
+    "amount": 218.00,
+    "status": "Captured",
+    "transactionId": "TXN-E28E6EC28F7F",
+    "createdAt": "2026-12-19T10:40:30.4884698+03:00"
+  },
+  {
+    "orderId": 14,
+    "amount": 149.45,
+    "status": "Captured",
+    "transactionId": "TXN-97D56ECBB091",
+    "createdAt": "2026-12-19T10:40:31.303762+03:00"
+  },
+  {
+    "orderId": 16,
+    "amount": 413.40,
+    "status": "Captured",
+    "transactionId": "TXN-E115E099002C",
+    "createdAt": "2026-12-19T10:40:33.3874009+03:00"
+  },
+  {
+    "orderId": 1,
+    "amount": 980.00,
+    "status": "Captured",
+    "transactionId": "TXN-3365C1D46EF3",
+    "createdAt": "2026-12-19T10:40:34.2051751+03:00"
+  }
+]

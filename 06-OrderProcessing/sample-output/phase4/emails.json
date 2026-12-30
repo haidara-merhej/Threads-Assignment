@@ -1,0 +1,402 @@
+﻿[
+  {
+    "id": "0e2bacfc-5343-4790-877e-3e94ec9a6894",
+    "orderId": 19,
+    "to": "Hassan Tarek",
+    "subject": "Order Confirmation - Order #19",
+    "body": "Your order #19 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:35:56.7703036+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "20dc73f3-24b8-4003-91a6-658e26948cca",
+    "orderId": 2,
+    "to": "Sara Mohamed",
+    "subject": "Order Confirmation - Order #2",
+    "body": "Your order #2 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:02.2263731+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "1036d846-3f39-44e5-9621-250c8672e84f",
+    "orderId": 11,
+    "to": "Ahmed Ali",
+    "subject": "Order Confirmation - Order #11",
+    "body": "Your order #11 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:03.2953771+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "bf1712d8-aae4-4c82-b05b-9bd089940893",
+    "orderId": 6,
+    "to": "Nour Khaled",
+    "subject": "Order Confirmation - Order #6",
+    "body": "Your order #6 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:12.1240046+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "955c688e-76f3-4ca9-9976-07b8fa4eaf5b",
+    "orderId": 16,
+    "to": "Nour Khaled",
+    "subject": "Order Confirmation - Order #16",
+    "body": "Your order #16 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:12.5697856+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "ca696061-90ed-4b68-9117-2cf8ce47a95f",
+    "orderId": 20,
+    "to": "Dina Fathy",
+    "subject": "Order Confirmation - Order #20",
+    "body": "Your order #20 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:15.0242463+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "4ac94b3a-1907-497b-92b7-a94bd849df66",
+    "orderId": 3,
+    "to": "Omar Hassan",
+    "subject": "Order Confirmation - Order #3",
+    "body": "Your order #3 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:15.8557676+03:00",
+    "attempts": 3,
+    "lastError": null
+  },
+  {
+    "id": "719a1cb1-c43e-48bd-aa4a-2b7230530bcd",
+    "orderId": 14,
+    "to": "Youssef Adel",
+    "subject": "Order Confirmation - Order #14",
+    "body": "Your order #14 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:16.9276211+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "72aba8be-fdb6-43ec-bf67-d65c9b9d8d5a",
+    "orderId": 7,
+    "to": "Karim Samir",
+    "subject": "Order Confirmation - Order #7",
+    "body": "Your order #7 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:17.3576161+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "fcbcec11-1ea1-40bd-adcb-bd0535ab564e",
+    "orderId": 1,
+    "to": "Ahmed Ali",
+    "subject": "Order Confirmation - Order #1",
+    "body": "Your order #1 has been confirmed successfully.",
+    "sentAt": "2026-12-23T10:36:18.540195+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "84272a8f-b877-4622-9fa7-01e13296763f",
+    "orderId": 1001,
+    "to": "Omar Hassan",
+    "subject": "Order Confirmation - Order #1001",
+    "body": "Your order #1001 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.6546579+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "7cb25153-fa3e-45b4-8117-f65ca22e46a6",
+    "orderId": 1002,
+    "to": "Lina Ahmad",
+    "subject": "Order Confirmation - Order #1002",
+    "body": "Your order #1002 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.6806588+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "23255538-661f-4f9f-85f0-5d2b1af423ba",
+    "orderId": 1003,
+    "to": "Karim Saleh",
+    "subject": "Order Confirmation - Order #1003",
+    "body": "Your order #1003 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.6827279+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "b20c6ab0-68ac-4a9a-8e3f-63d8374223ab",
+    "orderId": 1004,
+    "to": "Omar Hassan",
+    "subject": "Order Confirmation - Order #1004",
+    "body": "Your order #1004 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.6827703+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "836936a5-c5d1-4cfc-9228-0ba50cbca28b",
+    "orderId": 1005,
+    "to": "Maya Khaled",
+    "subject": "Order Confirmation - Order #1005",
+    "body": "Your order #1005 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.9447996+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "dc7604b5-f98d-418a-a606-3f37fb873dea",
+    "orderId": 1006,
+    "to": "Yazan Nasser",
+    "subject": "Order Confirmation - Order #1006",
+    "body": "Your order #1006 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:10.9693978+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "4ff4676c-cc7c-4fb0-bcea-4779dc6306cd",
+    "orderId": 1007,
+    "to": "Sara Ali",
+    "subject": "Order Confirmation - Order #1007",
+    "body": "Your order #1007 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.0121617+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "ec3b3779-09d3-42f4-8ce9-e9f380c0b04a",
+    "orderId": 1008,
+    "to": "Lina Ahmad",
+    "subject": "Order Confirmation - Order #1008",
+    "body": "Your order #1008 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.0539935+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "fada51ad-4d2a-4480-982f-afac0320533c",
+    "orderId": 1009,
+    "to": "Tarek Sami",
+    "subject": "Order Confirmation - Order #1009",
+    "body": "Your order #1009 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.086677+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "1889f35d-8d83-40ac-8d50-cabfadaf90d9",
+    "orderId": 1010,
+    "to": "Rana Fadi",
+    "subject": "Order Confirmation - Order #1010",
+    "body": "Your order #1010 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.1145836+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "66552e40-5c01-4c96-abe2-985ec37ac505",
+    "orderId": 1011,
+    "to": "Nour Adel",
+    "subject": "Order Confirmation - Order #1011",
+    "body": "Your order #1011 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.1355481+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "0eefd16b-d254-4138-adf1-cde13dba10dc",
+    "orderId": 1012,
+    "to": "Hadi Ziad",
+    "subject": "Order Confirmation - Order #1012",
+    "body": "Your order #1012 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.1852389+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "1c17fe44-b2d1-475a-b48e-042bd2633acc",
+    "orderId": 1013,
+    "to": "Karim Saleh",
+    "subject": "Order Confirmation - Order #1013",
+    "body": "Your order #1013 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.2233274+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "be35a709-d075-4cd9-b140-6f1626b6d3d4",
+    "orderId": 1014,
+    "to": "Maya Khaled",
+    "subject": "Order Confirmation - Order #1014",
+    "body": "Your order #1014 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.2563881+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "f6951a95-e316-4f02-9175-0c1d55926277",
+    "orderId": 1015,
+    "to": "Yazan Nasser",
+    "subject": "Order Confirmation - Order #1015",
+    "body": "Your order #1015 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.2885404+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "b9e9c2e1-5e6f-4cdb-8d5f-dff929c44b60",
+    "orderId": 1016,
+    "to": "Sara Ali",
+    "subject": "Order Confirmation - Order #1016",
+    "body": "Your order #1016 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.3104825+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "077d81b1-403d-4301-804c-1419f68ccbaa",
+    "orderId": 1017,
+    "to": "Tarek Sami",
+    "subject": "Order Confirmation - Order #1017",
+    "body": "Your order #1017 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.4721397+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "a80af1e7-7467-4892-afee-fae468f53bf3",
+    "orderId": 1018,
+    "to": "Rana Fadi",
+    "subject": "Order Confirmation - Order #1018",
+    "body": "Your order #1018 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.5711424+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "dedbb402-a753-41c9-9f01-524ace0e87bc",
+    "orderId": 1019,
+    "to": "Nour Adel",
+    "subject": "Order Confirmation - Order #1019",
+    "body": "Your order #1019 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.5918922+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "d3e41a8c-6440-46f5-9734-f69bdb8d8d60",
+    "orderId": 1020,
+    "to": "Hadi Ziad",
+    "subject": "Order Confirmation - Order #1020",
+    "body": "Your order #1020 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.6351855+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "24153ffd-13cb-4db8-82a6-5cb74086a304",
+    "orderId": 1021,
+    "to": "Omar Hassan",
+    "subject": "Order Confirmation - Order #1021",
+    "body": "Your order #1021 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.6719969+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "3aedaf96-8c35-4e96-957b-37e9d7e85fba",
+    "orderId": 1022,
+    "to": "Lina Ahmad",
+    "subject": "Order Confirmation - Order #1022",
+    "body": "Your order #1022 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.7052129+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "9990c0ea-26f9-4d37-8b7d-67e5181e701a",
+    "orderId": 1023,
+    "to": "Karim Saleh",
+    "subject": "Order Confirmation - Order #1023",
+    "body": "Your order #1023 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.7330639+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "3ff5a797-29a3-4552-89aa-f24e823f7e81",
+    "orderId": 1024,
+    "to": "Maya Khaled",
+    "subject": "Order Confirmation - Order #1024",
+    "body": "Your order #1024 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.7581398+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "ec1390b8-4558-435c-99ca-842139936a6e",
+    "orderId": 1025,
+    "to": "Yazan Nasser",
+    "subject": "Order Confirmation - Order #1025",
+    "body": "Your order #1025 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.7848749+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "a5eca1d1-a12e-487f-9ed5-ad7562df9cb4",
+    "orderId": 1026,
+    "to": "Sara Ali",
+    "subject": "Order Confirmation - Order #1026",
+    "body": "Your order #1026 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.8205264+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "1d201ce2-e5fe-49a8-bba9-f326384a7134",
+    "orderId": 1027,
+    "to": "Tarek Sami",
+    "subject": "Order Confirmation - Order #1027",
+    "body": "Your order #1027 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.8505198+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "3efd5797-c622-415d-8eab-985d5876505a",
+    "orderId": 1028,
+    "to": "Rana Fadi",
+    "subject": "Order Confirmation - Order #1028",
+    "body": "Your order #1028 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.8821023+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "8f0ccd9c-0b75-48cd-b4af-e21c8a7810c2",
+    "orderId": 1029,
+    "to": "Nour Adel",
+    "subject": "Order Confirmation - Order #1029",
+    "body": "Your order #1029 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.925844+03:00",
+    "attempts": 1,
+    "lastError": null
+  },
+  {
+    "id": "aee8c83d-6026-4662-a7ae-e9b04970101e",
+    "orderId": 1030,
+    "to": "Hadi Ziad",
+    "subject": "Order Confirmation - Order #1030",
+    "body": "Your order #1030 has been confirmed successfully.",
+    "sentAt": "2026-12-24T10:14:11.956591+03:00",
+    "attempts": 1,
+    "lastError": null
+  }
+]
